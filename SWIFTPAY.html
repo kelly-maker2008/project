@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SwiftPay NG — Buy Data, Airtime & Pay Bills</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #0f9e60;
+    --green-light: #e6f7ef;
+    --green-dark: #077040;
+    --green-mid: #1abc77;
+    --gold: #f5a623;
+    --gold-light: #fff8ec;
+    --navy: #0d1b2a;
+    --navy-mid: #1c2d42;
+    --slate: #4a5568;
+    --muted: #718096;
+    --border: #e2e8f0;
+    --surface: #f8fafc;
+    --white: #ffffff;
+    --danger: #e53e3e;
+    --mtn: #ffcc00;
+    --airtel: #e4002b;
+    --glo: #59b210;
+    --nine: #006ab3;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 40px rgba(0,0,0,0.13);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--navy);
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4 { font-family: 'Syne', sans-serif; }
+
+  /* ── AUTH SCREENS ── */
+  .auth-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: linear-gradient(135deg, #0d1b2a 0%, #0f4c2a 60%, #0d1b2a 100%);
+    display: flex; align-items: center; justify-content: center;
+    padding: 1rem;
+  }
+
+  .auth-card {
+    background: white;
+    border-radius: 20px;
+    padding: 2.5rem 2rem;
+    width: 100%; max-width: 440px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.4);
+    position: relative;
+  }
+
+  .auth-logo {
+    text-align: center;
+    margin-bottom: 1.8rem;
+  }
+
+  .auth-logo .logo-badge {
+    display: inline-flex; align-items: center; gap: 10px;
+  }
+
+  .auth-logo .logo-icon {
+    width: 44px; height: 44px;
+    background: var(--green);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+
+  .auth-logo h1 {
+    font-size: 1.6rem;
+    color: var(--navy);
+  }
+
+  .auth-logo h1 span { color: var(--green); }
+
+  .auth-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+    color: var(--navy);
+  }
+
+  .auth-sub {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .form-group { margin-bottom: 1rem; }
+
+  .form-group label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--slate);
+    margin-bottom: 5px;
+    letter-spacing: 0.3px;
+  }
+
+  .form-group input, .form-group select {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    color: var(--navy);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    background: white;
+  }
+
+  .form-group input:focus, .form-group select:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(15,158,96,0.12);
+  }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+
+  .btn-primary {
+    width: 100%;
+    padding: 13px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-primary:hover { background: var(--green-dark); }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .auth-switch {
+    text-align: center;
+    margin-top: 1rem;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  .auth-switch a {
+    color: var(--green);
+    cursor: pointer;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .auth-switch a:hover { text-decoration: underline; }
+
+  .divider {
+    display: flex; align-items: center; gap: 10px;
+    margin: 1rem 0;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── MAIN APP ── */
+  .app { display: none; min-height: 100vh; }
+
+  /* Navbar */
+  .navbar {
+    background: var(--navy);
+    padding: 0 1.5rem;
+    display: flex; align-items: center;
+    justify-content: space-between;
+    height: 62px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+  }
+
+  .nav-logo { display: flex; align-items: center; gap: 10px; }
+
+  .nav-logo .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--green);
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .nav-logo span {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: white;
+  }
+
+  .nav-logo span em { color: var(--green-mid); font-style: normal; }
+
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+
+  .nav-balance {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.7);
+  }
+
+  .nav-balance strong {
+    color: var(--green-mid);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+  }
+
+  .nav-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--green);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: white;
+    cursor: pointer;
+  }
+
+  .btn-logout {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.7);
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-logout:hover { background: rgba(255,255,255,0.08); color: white; }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, var(--navy) 0%, #0d3321 100%);
+    padding: 3rem 1.5rem 5rem;
+    text-align: center;
+    color: white;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 260px; height: 260px;
+    border-radius: 50%;
+    background: rgba(15,158,96,0.08);
+    pointer-events: none;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: -60px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: rgba(245,166,35,0.06);
+    pointer-events: none;
+  }
+
+  .hero-greeting {
+    font-size: 0.9rem;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 0.3rem;
+  }
+
+  .hero h2 {
+    font-size: 2rem;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+    line-height: 1.2;
+  }
+
+  .hero p {
+    color: rgba(255,255,255,0.65);
+    font-size: 0.95rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero-stats {
+    display: flex; justify-content: center; gap: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .hero-stat {
+    text-align: center;
+  }
+
+  .hero-stat strong {
+    display: block;
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--green-mid);
+  }
+
+  .hero-stat span {
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.5px;
+  }
+
+  /* Main Content */
+  .main-content {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 1rem 4rem;
+    position: relative;
+    top: -2.5rem;
+  }
+
+  /* Service Cards */
+  .service-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 0.85rem;
+    margin-bottom: 2rem;
+  }
+
+  .service-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 1.3rem 0.8rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    border: 2px solid transparent;
+    box-shadow: var(--shadow);
+  }
+
+  .service-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--green);
+  }
+
+  .service-card.active {
+    border-color: var(--green);
+    background: var(--green-light);
+  }
+
+  .service-icon {
+    width: 52px; height: 52px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    margin: 0 auto 0.7rem;
+  }
+
+  .service-card h4 {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--navy);
+    letter-spacing: 0.2px;
+  }
+
+  /* Panel */
+  .panel {
+    background: white;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .panel.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .panel-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 1.2rem;
+    color: var(--navy);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* Network Selector */
+  .network-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.7rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .network-btn {
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.7rem 0.4rem;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    background: white;
+  }
+
+  .network-btn:hover { border-color: var(--slate); }
+  .network-btn.selected { border-color: currentColor; }
+
+  .network-btn .net-logo {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    margin: 0 auto 5px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: -0.5px;
+  }
+
+  .network-btn .net-name {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--slate);
+  }
+
+  .mtn-btn .net-logo { background: var(--mtn); color: #333; }
+  .mtn-btn.selected { border-color: #ccaa00; background: #fffbeb; }
+
+  .airtel-btn .net-logo { background: var(--airtel); color: white; }
+  .airtel-btn.selected { border-color: var(--airtel); background: #fff5f5; }
+
+  .glo-btn .net-logo { background: var(--glo); color: white; }
+  .glo-btn.selected { border-color: var(--glo); background: #f0fff4; }
+
+  .nine-btn .net-logo { background: var(--nine); color: white; }
+  .nine-btn.selected { border-color: var(--nine); background: #ebf8ff; }
+
+  /* Data Plans */
+  .plan-tabs {
+    display: flex; gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .plan-tab {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: white;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+
+  .plan-tab.active {
+    background: var(--navy);
+    color: white;
+    border-color: var(--navy);
+  }
+
+  .plans-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0.7rem;
+  }
+
+  .plan-card {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: white;
+    position: relative;
+  }
+
+  .plan-card:hover { border-color: var(--green); background: var(--green-light); }
+  .plan-card.selected { border-color: var(--green); background: var(--green-light); }
+
+  .plan-card .badge {
+    position: absolute; top: -1px; right: -1px;
+    background: var(--green);
+    color: white;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 0 var(--radius-sm) 0 6px;
+    letter-spacing: 0.5px;
+  }
+
+  .plan-size {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--navy);
+  }
+
+  .plan-validity {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin: 2px 0 6px;
+  }
+
+  .plan-price {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--green);
+  }
+
+  /* Phone input */
+  .phone-input {
+    display: flex;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+
+  .phone-prefix {
+    background: var(--surface);
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    color: var(--slate);
+    font-weight: 600;
+    border-right: 1.5px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .phone-input input {
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 10px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    color: var(--navy);
+  }
+
+  /* Summary Box */
+  .summary-box {
+    background: var(--green-light);
+    border: 1px solid rgba(15,158,96,0.2);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+    margin: 1rem 0;
+  }
+
+  .summary-row {
+    display: flex; justify-content: space-between;
+    font-size: 0.88rem;
+    color: var(--slate);
+    padding: 3px 0;
+  }
+
+  .summary-row strong { color: var(--navy); font-weight: 600; }
+
+  .summary-row.total {
+    border-top: 1px dashed rgba(15,158,96,0.3);
+    margin-top: 8px; padding-top: 8px;
+    font-weight: 700; font-size: 0.95rem;
+  }
+
+  .summary-row.total strong { color: var(--green); font-size: 1rem; }
+
+  /* Payment methods */
+  .payment-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.7rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .payment-method {
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.8rem;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    background: white;
+  }
+
+  .payment-method:hover { border-color: var(--green); }
+  .payment-method.selected { border-color: var(--green); background: var(--green-light); }
+
+  .payment-icon { font-size: 22px; margin-bottom: 5px; }
+  .payment-name { font-size: 0.78rem; font-weight: 600; color: var(--slate); }
+
+  /* Electricity */
+  .disco-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 0.7rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .disco-btn {
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.7rem;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    background: white;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--slate);
+  }
+
+  .disco-btn:hover { border-color: var(--gold); background: var(--gold-light); }
+  .disco-btn.selected { border-color: var(--gold); background: var(--gold-light); color: #92400e; }
+
+  .disco-btn .disco-icon { font-size: 20px; display: block; margin-bottom: 4px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--navy);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 50px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    z-index: 9999;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    white-space: nowrap;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { background: var(--green); }
+  .toast.error { background: var(--danger); }
+
+  /* Transactions */
+  
+
+  .txn-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .txn-item:last-child { border-bottom: none; }
+
+  .txn-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .txn-info { flex: 1; }
+
+  .txn-info .txn-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--navy);
+  }
+
+  .txn-info .txn-date {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .txn-amount {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--danger);
+  }
+
+  .txn-amount.credit { color: var(--green); }
+
+  /* Wallet top-up */
+  .amount-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+  }
+
+  .amount-btn {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    cursor: pointer;
+    text-align: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--navy);
+    transition: all 0.2s;
+    background: white;
+  }
+
+  .amount-btn:hover { border-color: var(--green); background: var(--green-light); }
+  .amount-btn.selected { border-color: var(--green); background: var(--green-light); color: var(--green); }
+
+  /* Section label */
+  .section-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.7rem;
+  }
+
+  /* Footer */
+  .footer {
+    background: var(--navy);
+    color: rgba(255,255,255,0.5);
+    text-align: center;
+    padding: 1.5rem;
+    font-size: 0.8rem;
+    margin-top: 2rem;
+  }
+
+  .footer span { color: var(--green-mid); }
+
+  /* Security badges */
+  .security-badges {
+    display: flex; flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 1rem;
+  }
+
+  .badge-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--slate);
+    display: flex; align-items: center; gap: 5px;
+  }
+
+  /* Responsive */
+  @media (max-width: 520px) {
+    .hero h2 { font-size: 1.5rem; }
+    .network-grid { grid-template-columns: repeat(4, 1fr); }
+    .plans-grid { grid-template-columns: repeat(2, 1fr); }
+    .form-row { grid-template-columns: 1fr; }
+    .hero-stats { gap: 1.2rem; }
+  }
+
+  /* Wallet fund page */
+  .fund-methods {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .fund-method {
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: white;
+  }
+
+  .fund-method:hover { border-color: var(--green); background: var(--green-light); }
+  .fund-method.selected { border-color: var(--green); background: var(--green-light); }
+
+  .fund-method .fm-icon { font-size: 24px; margin-bottom: 5px; }
+  .fund-method .fm-name { font-weight: 700; font-size: 0.88rem; color: var(--navy); }
+  .fund-method .fm-sub { font-size: 0.75rem; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- AUTH OVERLAY -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-badge">
+        <div class="logo-icon">⚡</div>
+        <h1>Swift<span>Pay</span> NG</h1>
+      </div>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="loginForm">
+      <div class="auth-title">Welcome back! 👋</div>
+      <div class="auth-sub">Sign in to your account to continue</div>
+
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="loginEmail" placeholder="yourname@gmail.com">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPass" placeholder="Enter your password">
+      </div>
+
+      <button class="btn-primary" onclick="doLogin()">Sign In →</button>
+
+      <div class="divider">or</div>
+
+      <div class="auth-switch">Don't have an account? <a onclick="showRegister()">Create one</a></div>
+
+      <div class="security-badges">
+        <div class="badge-item">🔒 256-bit SSL</div>
+        <div class="badge-item">✅ CBN Licensed</div>
+        <div class="badge-item">🛡️ PCI DSS</div>
+      </div>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="registerForm" style="display:none;">
+      <div class="auth-title">Create Account ✨</div>
+      <div class="auth-sub">Join thousands of Nigerians saving on bills</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" id="regFirst" placeholder="Emeka">
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" id="regLast" placeholder="Okafor">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="regEmail" placeholder="yourname@gmail.com">
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="tel" id="regPhone" placeholder="08012345678">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="regPass" placeholder="Min. 6 characters">
+      </div>
+
+      <button class="btn-primary" onclick="doRegister()">Create Account →</button>
+      <div class="auth-switch">Already have an account? <a onclick="showLogin()">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="mainApp">
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-logo">
+      <div class="logo-icon">⚡</div>
+      <span>Swift<em>Pay</em> NG</span>
+    </div>
+    <div class="nav-right">
+      <div class="nav-balance">Wallet: <strong id="navBalance">₦0.00</strong></div>
+      <div class="nav-avatar" id="navAvatar">EO</div>
+      <button class="btn-logout" onclick="doLogout()">Logout</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-greeting" id="heroGreeting">Good morning</div>
+    <h2 id="heroName">Emeka Okafor 👋</h2>
+    <p>Fast, affordable bills payment for every Nigerian</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><strong>2M+</strong><span>USERS</span></div>
+      <div class="hero-stat"><strong>₦500M+</strong><span>TRANSACTIONS</span></div>
+      <div class="hero-stat"><strong>99.9%</strong><span>UPTIME</span></div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+
+    <!-- Service Grid -->
+    <div class="service-grid">
+      <div class="service-card" onclick="showPanel('data')">
+        <div class="service-icon" style="background:#e6f7ef;">📶</div>
+        <h4>Buy Data</h4>
+      </div>
+      <div class="service-card" onclick="showPanel('airtime')">
+        <div class="service-icon" style="background:#fff5f5;">📞</div>
+        <h4>Buy Airtime</h4>
+      </div>
+      <div class="service-card" onclick="showPanel('electricity')">
+        <div class="service-icon" style="background:#fffbeb;">💡</div>
+        <h4>Electricity</h4>
+      </div>
+      <div class="service-card" onclick="showPanel('cable')">
+        <div class="service-icon" style="background:#ebf8ff;">📺</div>
+        <h4>Cable TV</h4>
+      </div>
+      <div class="service-card" onclick="showPanel('wallet')">
+        <div class="service-icon" style="background:#f3e8ff;">👛</div>
+        <h4>Wallet</h4>
+      </div>
+      <div class="service-card" onclick="showPanel('history')">
+        <div class="service-icon" style="background:#f0fff4;">📋</div>
+        <h4>History</h4>
+      </div>
+    </div>
+
+    <!-- DATA PANEL -->
+    <div class="panel" id="panel-data">
+      <div class="panel-title">📶 Buy Data</div>
+
+      <div class="section-label">Select Network</div>
+      <div class="network-grid">
+        <div class="network-btn mtn-btn" onclick="selectNetwork(this,'MTN')">
+          <div class="net-logo">MTN</div>
+          <div class="net-name">MTN</div>
+        </div>
+        <div class="network-btn airtel-btn" onclick="selectNetwork(this,'Airtel')">
+          <div class="net-logo">AIR</div>
+          <div class="net-name">Airtel</div>
+        </div>
+        <div class="network-btn glo-btn" onclick="selectNetwork(this,'Glo')">
+          <div class="net-logo">GLO</div>
+          <div class="net-name">Glo</div>
+        </div>
+        <div class="network-btn nine-btn" onclick="selectNetwork(this,'9mobile')">
+          <div class="net-logo">9MB</div>
+          <div class="net-name">9mobile</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Phone Number</label>
+        <div class="phone-input">
+          <div class="phone-prefix">🇳🇬 +234</div>
+          <input type="tel" id="dataPhone" placeholder="080 1234 5678" maxlength="11">
+        </div>
+      </div>
+
+      <div class="plan-tabs">
+        <div class="plan-tab active" onclick="filterPlan(this,'SME')">SME</div>
+        <div class="plan-tab" onclick="filterPlan(this,'Daily')">Daily</div>
+        <div class="plan-tab" onclick="filterPlan(this,'Weekly')">Weekly</div>
+        <div class="plan-tab" onclick="filterPlan(this,'Monthly')">Monthly</div>
+        <div class="plan-tab" onclick="filterPlan(this,'Mega')">Mega</div>
+      </div>
+
+      <div class="plans-grid" id="plansGrid"></div>
+
+      <div class="summary-box" id="dataSummary" style="display:none;">
+        <div class="summary-row"><span>Network</span><strong id="sumNet">—</strong></div>
+        <div class="summary-row"><span>Plan</span><strong id="sumPlan">—</strong></div>
+        <div class="summary-row"><span>Phone</span><strong id="sumPhone">—</strong></div>
+        <div class="summary-row total"><span>Total</span><strong id="sumPrice">—</strong></div>
+      </div>
+
+      <div class="section-label" style="margin-top:1rem;">Payment Method</div>
+      <div class="payment-grid">
+        <div class="payment-method selected" onclick="selectPayment(this)">
+          <div class="payment-icon">👛</div>
+          <div class="payment-name">Wallet Balance</div>
+        </div>
+        <div class="payment-method" onclick="selectPayment(this)">
+          <div class="payment-icon">💳</div>
+          <div class="payment-name">Card Payment</div>
+        </div>
+        <div class="payment-method" onclick="selectPayment(this)">
+          <div class="payment-icon">🏦</div>
+          <div class="payment-name">Bank Transfer</div>
+        </div>
+        <div class="payment-method" onclick="selectPayment(this)">
+          <div class="payment-icon">📱</div>
+          <div class="payment-name">USSD Code</div>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="processPurchase('data')">Buy Data →</button>
+    </div>
+
+    <!-- AIRTIME PANEL -->
+    <div class="panel" id="panel-airtime">
+      <div class="panel-title">📞 Buy Airtime</div>
+
+      <div class="section-label">Select Network</div>
+      <div class="network-grid">
+        <div class="network-btn mtn-btn" onclick="selectNetwork2(this,'MTN')">
+          <div class="net-logo">MTN</div>
+          <div class="net-name">MTN</div>
+        </div>
+        <div class="network-btn airtel-btn" onclick="selectNetwork2(this,'Airtel')">
+          <div class="net-logo">AIR</div>
+          <div class="net-name">Airtel</div>
+        </div>
+        <div class="network-btn glo-btn" onclick="selectNetwork2(this,'Glo')">
+          <div class="net-logo">GLO</div>
+          <div class="net-name">Glo</div>
+        </div>
+        <div class="network-btn nine-btn" onclick="selectNetwork2(this,'9mobile')">
+          <div class="net-logo">9MB</div>
+          <div class="net-name">9mobile</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Phone Number</label>
+        <div class="phone-input">
+          <div class="phone-prefix">🇳🇬 +234</div>
+          <input type="tel" id="airtimePhone" placeholder="080 1234 5678" maxlength="11">
+        </div>
+      </div>
+
+      <div class="section-label">Select Amount</div>
+      <div class="amount-grid">
+        <div class="amount-btn" onclick="selectAmount(this,50)">₦50</div>
+        <div class="amount-btn" onclick="selectAmount(this,100)">₦100</div>
+        <div class="amount-btn" onclick="selectAmount(this,200)">₦200</div>
+        <div class="amount-btn" onclick="selectAmount(this,500)">₦500</div>
+        <div class="amount-btn" onclick="selectAmount(this,1000)">₦1,000</div>
+        <div class="amount-btn" onclick="selectAmount(this,2000)">₦2,000</div>
+        <div class="amount-btn" onclick="selectAmount(this,5000)">₦5,000</div>
+        <div class="amount-btn" onclick="selectAmount(this,10000)">₦10,000</div>
+      </div>
+
+      <div class="form-group">
+        <label>Or Enter Custom Amount</label>
+        <input type="number" id="airtimeCustom" placeholder="Enter amount e.g. 300" oninput="clearAmountBtns()">
+      </div>
+
+      <div class="summary-box" id="airtimeSummary" style="display:none;">
+        <div class="summary-row"><span>Network</span><strong id="atSumNet">—</strong></div>
+        <div class="summary-row"><span>Phone</span><strong id="atSumPhone">—</strong></div>
+        <div class="summary-row total"><span>Total</span><strong id="atSumAmt">—</strong></div>
+      </div>
+
+      <div class="section-label" style="margin-top:1rem;">Payment Method</div>
+      <div class="payment-grid">
+        <div class="payment-method selected" onclick="selectPayment(this)">
+          <div class="payment-icon">👛</div>
+          <div class="payment-name">Wallet Balance</div>
+        </div>
+        <div class="payment-method" onclick="selectPayment(this)">
+          <div class="payment-icon">💳</div>
+          <div class="payment-name">Card Payment</div>
+        </div>
+        <div class="payment-method" onclick="selectPayment(this)">
+          <div class="payment-icon">🏦</div>
+          <div class="payment-name">Bank Transfer</div>
+        </div>
+        <div class="payment-method" onclick="selectPayment(this)">
+          <div class="payment-icon">📱</div>
+          <div class="payment-name">USSD Code</div>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="processPurchase('airtime')">Buy Airtime →</button>
+    </div>
+
+    <!-- ELECTRICITY PANEL -->
+    <div class="panel" id="panel-electricity">
+      <div class="panel-title">💡 Pay Electricity Bill</div>
+
+      <div class="section-label">Select DisCo (Distribution Company)</div>
+      <div class="disco-grid">
+        <div class="disco-btn" onclick="selectDisco(this,'IKEDC')"><span class="disco-icon">⚡</span>Ikeja Electric</div>
+        <div class="disco-btn" onclick="selectDisco(this,'EKEDC')"><span class="disco-icon">⚡</span>Eko Electric</div>
+        <div class="disco-btn" onclick="selectDisco(this,'ABUJA')"><span class="disco-icon">⚡</span>Abuja AEDC</div>
+        <div class="disco-btn" onclick="selectDisco(this,'ENUGU')"><span class="disco-icon">⚡</span>Enugu EEDC</div>
+        <div class="disco-btn" onclick="selectDisco(this,'IBADAN')"><span class="disco-icon">⚡</span>Ibadan IBEDC</div>
+        <div class="disco-btn" onclick="selectDisco(this,'PHEDC')"><span class="disco-icon">⚡</span>Port Harcourt</div>
+        <div class="disco-btn" onclick="selectDisco(this,'KADUNA')"><span class="disco-icon">⚡</span>Kaduna KAEDCO</div>
+        <div class="disco-btn" onclick="selectDisco(this,'KANO')"><span class="disco-icon">⚡</span>Kano KEDCO</div>
+        <div class="disco-btn" onclick="selectDisco(this,'BENIN')"><span class="disco-icon">⚡</span>Benin BEDC</div>
+        <div class="disco-btn" onclick="selectDisco(this,'YOLA')"><span class="disco-icon">⚡</span>Yola YEDC</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;margin-bottom:1rem;">
+        <div>
+          <div class="section-label">Meter Type</div>
+          <div style="display:flex;gap:0.5rem;">
+            <button id="prepaidBtn" onclick="setMeterType('Prepaid')" style="flex:1;padding:9px;border:2px solid var(--green);border-radius:var(--radius-sm);background:var(--green-light);cursor:pointer;font-weight:700;font-size:0.82rem;color:var(--green-dark);">Prepaid</button>
+            <button id="postpaidBtn" onclick="setMeterType('Postpaid')" style="flex:1;padding:9px;border:2px solid var(--border);border-radius:var(--radius-sm);background:white;cursor:pointer;font-weight:600;font-size:0.82rem;color:var(--muted);">Postpaid</button>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Meter Number</label>
+          <input type="text" id="meterNum" placeholder="e.g. 45012345678">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Amount (₦)</label>
+        <input type="number" id="elecAmount" placeholder="Minimum ₦500" min="500">
+      </div>
+
+      <div class="form-group">
+        <label>Customer Phone (for token delivery)</label>
+        <div class="phone-input">
+          <div class="phone-prefix">🇳🇬 +234</div>
+          <input type="tel" id="elecPhone" placeholder="080 1234 5678">
+        </div>
+      </div>
+
+      <div class="summary-box" id="elecSummary" style="display:none;">
+        <div class="summary-row"><span>DisCo</span><strong id="elSumDisco">—</strong></div>
+        <div class="summary-row"><span>Meter</span><strong id="elSumMeter">—</strong></div>
+        <div class="summary-row"><span>Type</span><strong id="elSumType">Prepaid</strong></div>
+        <div class="summary-row"><span>Service Fee</span><strong>₦50.00</strong></div>
+        <div class="summary-row total"><span>Total</span><strong id="elSumTotal">—</strong></div>
+      </div>
+
+      <div class="section-label" style="margin-top:1rem;">Payment Method</div>
+      <div class="payment-grid">
+        <div class="payment-method selected" onclick="selectPayment(this)">
+          <div class="payment-icon">👛</div>
+          <div class="payment-name">Wallet Balance</div>
+        </div>
+        <div class="payment-method" onclick="selectPayment(this)">
+          <div class="payment-icon">💳</div>
+          <div class="payment-name">Card Payment</div>
+        </div>
+        <div class="payment-method" onclick="selectPayment(this)">
+          <div class="payment-icon">🏦</div>
+          <div class="payment-name">Bank Transfer</div>
+        </div>
+        <div class="payment-method" onclick="selectPayment(this)">
+          <div class="payment-icon">📱</div>
+          <div class="payment-name">USSD Code</div>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="processPurchase('electricity')">Pay Electricity Bill →</button>
+    </div>
+
+    <!-- CABLE TV PANEL -->
+    <div class="panel" id="panel-cable">
+      <div class="panel-title">📺 Cable TV Subscription</div>
+
+      <div class="section-label">Select Provider</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.7rem;margin-bottom:1.2rem;">
+        <div class="disco-btn" onclick="selectCable(this,'DSTV')" style="padding:1rem 0.5rem;">
+          <span class="disco-icon">📡</span>DStv
+        </div>
+        <div class="disco-btn" onclick="selectCable(this,'GOtv')" style="padding:1rem 0.5rem;">
+          <span class="disco-icon">📺</span>GOtv
+        </div>
+        <div class="disco-btn" onclick="selectCable(this,'Startimes')" style="padding:1rem 0.5rem;">
+          <span class="disco-icon">🌐</span>Startimes
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Smart Card / IUC Number</label>
+        <input type="text" id="cableCard" placeholder="e.g. 1234567890">
+      </div>
+
+      <div class="section-label">Select Plan</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;margin-bottom:1rem;" id="cablePlans">
+        <div class="plan-card" onclick="selectCablePlan(this,'Padi','₦2,150')"><div class="plan-size">Padi</div><div class="plan-validity">Monthly</div><div class="plan-price">₦2,150</div></div>
+        <div class="plan-card" onclick="selectCablePlan(this,'Yanga','₦3,800')"><div class="plan-size">Yanga</div><div class="plan-validity">Monthly</div><div class="plan-price">₦3,800</div></div>
+        <div class="plan-card" onclick="selectCablePlan(this,'Confam','₦7,400')"><div class="plan-size">Confam</div><div class="plan-validity">Monthly</div><div class="plan-price">₦7,400</div></div>
+        <div class="plan-card" onclick="selectCablePlan(this,'Compact','₦15,700')"><div class="plan-size">Compact</div><div class="plan-validity">Monthly</div><div class="plan-price">₦15,700</div></div>
+        <div class="plan-card" onclick="selectCablePlan(this,'Premium','₦29,500')"><div class="badge">TOP</div><div class="plan-size">Premium</div><div class="plan-validity">Monthly</div><div class="plan-price">₦29,500</div></div>
+      </div>
+
+      <div class="section-label" style="margin-top:1rem;">Payment Method</div>
+      <div class="payment-grid">
+        <div class="payment-method selected" onclick="selectPayment(this)"><div class="payment-icon">👛</div><div class="payment-name">Wallet Balance</div></div>
+        <div class="payment-method" onclick="selectPayment(this)"><div class="payment-icon">💳</div><div class="payment-name">Card Payment</div></div>
+        <div class="payment-method" onclick="selectPayment(this)"><div class="payment-icon">🏦</div><div class="payment-name">Bank Transfer</div></div>
+        <div class="payment-method" onclick="selectPayment(this)"><div class="payment-icon">📱</div><div class="payment-name">USSD Code</div></div>
+      </div>
+
+      <button class="btn-primary" onclick="processPurchase('cable')">Pay Cable Subscription →</button>
+    </div>
+
+    <!-- WALLET PANEL -->
+    <div class="panel" id="panel-wallet">
+      <div class="panel-title">👛 My Wallet</div>
+
+      <div style="background:linear-gradient(135deg,var(--navy),#0d3321);border-radius:var(--radius);padding:1.5rem;color:white;margin-bottom:1.5rem;position:relative;overflow:hidden;">
+        <div style="font-size:0.8rem;opacity:0.6;margin-bottom:4px;">Available Balance</div>
+        <div style="font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;color:var(--green-mid);" id="walletDisplay">₦0.00</div>
+        <div style="font-size:0.78rem;opacity:0.5;margin-top:4px;" id="walletUser">SwiftPay Wallet</div>
+        <div style="position:absolute;right:-20px;bottom:-20px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,0.04);pointer-events:none;"></div>
+      </div>
+
+      <div class="section-label">Fund Wallet</div>
+      <div class="fund-methods">
+        <div class="fund-method selected" onclick="selectFundMethod(this)">
+          <div class="fm-icon">💳</div>
+          <div class="fm-name">Debit Card</div>
+          <div class="fm-sub">Visa, Mastercard</div>
+        </div>
+        <div class="fund-method" onclick="selectFundMethod(this)">
+          <div class="fm-icon">🏦</div>
+          <div class="fm-name">Bank Transfer</div>
+          <div class="fm-sub">All Nigerian banks</div>
+        </div>
+        <div class="fund-method" onclick="selectFundMethod(this)">
+          <div class="fm-icon">📱</div>
+          <div class="fm-name">USSD</div>
+          <div class="fm-sub">*737#, *770#, etc.</div>
+        </div>
+        <div class="fund-method" onclick="selectFundMethod(this)">
+          <div class="fm-icon">🌐</div>
+          <div class="fm-name">Opay / Palmpay</div>
+          <div class="fm-sub">Mobile money</div>
+        </div>
+      </div>
+
+      <div class="section-label">Choose Amount</div>
+      <div class="amount-grid">
+        <div class="amount-btn" onclick="selectFundAmt(this,500)">₦500</div>
+        <div class="amount-btn" onclick="selectFundAmt(this,1000)">₦1,000</div>
+        <div class="amount-btn" onclick="selectFundAmt(this,2000)">₦2,000</div>
+        <div class="amount-btn" onclick="selectFundAmt(this,5000)">₦5,000</div>
+        <div class="amount-btn" onclick="selectFundAmt(this,10000)">₦10,000</div>
+        <div class="amount-btn" onclick="selectFundAmt(this,20000)">₦20,000</div>
+      </div>
+
+      <div class="form-group" style="margin-top:0.8rem;">
+        <label>Or Enter Custom Amount</label>
+        <input type="number" id="fundCustom" placeholder="Enter amount">
+      </div>
+
+      <button class="btn-primary" onclick="fundWallet()">Fund Wallet →</button>
+    </div>
+
+    <!-- HISTORY PANEL -->
+    <div class="panel" id="panel-history">
+      <div class="panel-title">📋 Transaction History</div>
+      <div class="txn-list" id="txnList">
+        <div style="text-align:center;padding:2rem;color:var(--muted);font-size:0.9rem;">No transactions yet. Make your first purchase!</div>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+
+  <div class="footer">
+    <div>⚡ <span>SwiftPay NG</span> — Nigeria's Most Affordable VTU Platform</div>
+    <div style="margin-top:4px;">🔒 Secured by SSL · CBN Licensed · PCI DSS Compliant</div>
+    <div style="margin-top:4px;">Support: support@swiftpayng.com · 0800-SWIFT-NG</div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+let state = {
+  user: null,
+  walletBalance: 5000,
+  selectedNetwork: null,
+  selectedNetwork2: null,
+  selectedPlan: null,
+  selectedAmount: 0,
+  selectedDisco: null,
+  meterType: 'Prepaid',
+  selectedCable: null,
+  selectedCablePlan: null,
+  transactions: []
+};
+
+// ── DATA PLANS ──
+const dataPlans = {
+  SME: [
+    { size:'500MB', validity:'30 days', price:130, popular:false },
+    { size:'1GB', validity:'30 days', price:230, popular:true },
+    { size:'2GB', validity:'30 days', price:450, popular:false },
+    { size:'3GB', validity:'30 days', price:680, popular:false },
+    { size:'5GB', validity:'30 days', price:1050, popular:true },
+    { size:'10GB', validity:'30 days', price:1900, popular:false },
+  ],
+  Daily: [
+    { size:'100MB', validity:'1 day', price:50, popular:false },
+    { size:'200MB', validity:'1 day', price:85, popular:false },
+    { size:'500MB', validity:'1 day', price:130, popular:true },
+    { size:'1GB', validity:'1 day', price:200, popular:false },
+  ],
+  Weekly: [
+    { size:'1GB', validity:'7 days', price:250, popular:false },
+    { size:'2GB', validity:'7 days', price:450, popular:true },
+    { size:'4GB', validity:'7 days', price:750, popular:false },
+    { size:'7GB', validity:'7 days', price:1200, popular:false },
+  ],
+  Monthly: [
+    { size:'5GB', validity:'30 days', price:1100, popular:false },
+    { size:'10GB', validity:'30 days', price:2000, popular:true },
+    { size:'20GB', validity:'30 days', price:3500, popular:false },
+    { size:'40GB', validity:'30 days', price:6000, popular:false },
+    { size:'75GB', validity:'30 days', price:10000, popular:false },
+  ],
+  Mega: [
+    { size:'100GB', validity:'30 days', price:12500, popular:false },
+    { size:'150GB', validity:'30 days', price:16000, popular:true },
+    { size:'Unlimited', validity:'30 days', price:22000, popular:false },
+  ]
+};
+
+let currentPlanType = 'SME';
+
+function renderPlans(type) {
+  const plans = dataPlans[type];
+  const grid = document.getElementById('plansGrid');
+  grid.innerHTML = plans.map((p,i) => `
+    <div class="plan-card ${p.popular?'':''}  " onclick="selectPlan(this,${p.price},'${p.size}','${p.validity}')">
+      ${p.popular ? '<div class="badge">BEST</div>' : ''}
+      <div class="plan-size">${p.size}</div>
+      <div class="plan-validity">${p.validity}</div>
+      <div class="plan-price">₦${p.price.toLocaleString()}</div>
+    </div>
+  `).join('');
+}
+
+renderPlans('SME');
+
+// ── AUTH ──
+function showRegister() {
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('registerForm').style.display = 'block';
+}
+
+function showLogin() {
+  document.getElementById('registerForm').style.display = 'none';
+  document.getElementById('loginForm').style.display = 'block';
+}
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  if (!email || !pass) { showToast('Please fill in all fields', 'error'); return; }
+  if (!email.includes('@')) { showToast('Enter a valid email address', 'error'); return; }
+  const name = email.split('@')[0];
+  const firstName = name.charAt(0).toUpperCase() + name.slice(1);
+  login({ firstName, lastName: '', email });
+}
+
+function doRegister() {
+  const first = document.getElementById('regFirst').value.trim();
+  const last = document.getElementById('regLast').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const pass = document.getElementById('regPass').value;
+  if (!first || !last || !email || !phone || !pass) { showToast('Please fill in all fields', 'error'); return; }
+  if (pass.length < 6) { showToast('Password must be at least 6 characters', 'error'); return; }
+  login({ firstName: first, lastName: last, email, phone });
+}
+
+function login(user) {
+  state.user = user;
+  document.getElementById('authOverlay').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+
+  const initials = (user.firstName[0] + (user.lastName[0] || user.firstName[1] || '')).toUpperCase();
+  document.getElementById('navAvatar').textContent = initials;
+
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('heroGreeting').textContent = greeting + ',';
+  document.getElementById('heroName').textContent = user.firstName + ' ' + user.lastName + ' 👋';
+
+  document.getElementById('walletUser').textContent = user.email || 'SwiftPay Wallet';
+  updateBalance();
+  showToast('Welcome back, ' + user.firstName + '! 🎉', 'success');
+}
+
+function doLogout() {
+  state.user = null;
+  document.getElementById('authOverlay').style.display = 'flex';
+  document.getElementById('mainApp').style.display = 'none';
+  document.getElementById('loginForm').style.display = 'block';
+  document.getElementById('registerForm').style.display = 'none';
+}
+
+// ── PANELS ──
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.service-card').forEach(c => c.classList.remove('active'));
+  const panel = document.getElementById('panel-' + id);
+  if (panel) panel.classList.add('active');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ── NETWORK ──
+function selectNetwork(el, net) {
+  document.querySelectorAll('#panel-data .network-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  state.selectedNetwork = net;
+  updateDataSummary();
+}
+
+function selectNetwork2(el, net) {
+  document.querySelectorAll('#panel-airtime .network-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  state.selectedNetwork2 = net;
+  updateAirtimeSummary();
+}
+
+// ── PLANS ──
+function filterPlan(el, type) {
+  document.querySelectorAll('.plan-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  currentPlanType = type;
+  state.selectedPlan = null;
+  renderPlans(type);
+  document.getElementById('dataSummary').style.display = 'none';
+}
+
+function selectPlan(el, price, size, validity) {
+  document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.selectedPlan = { price, size, validity };
+  updateDataSummary();
+}
+
+function updateDataSummary() {
+  const phone = document.getElementById('dataPhone').value;
+  if (state.selectedNetwork && state.selectedPlan) {
+    document.getElementById('dataSummary').style.display = 'block';
+    document.getElementById('sumNet').textContent = state.selectedNetwork;
+    document.getElementById('sumPlan').textContent = state.selectedPlan.size + ' (' + state.selectedPlan.validity + ')';
+    document.getElementById('sumPhone').textContent = phone || '—';
+    document.getElementById('sumPrice').textContent = '₦' + state.selectedPlan.price.toLocaleString();
+  }
+}
+
+document.getElementById('dataPhone').addEventListener('input', updateDataSummary);
+
+// ── AIRTIME ──
+function selectAmount(el, amount) {
+  document.querySelectorAll('#panel-airtime .amount-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  state.selectedAmount = amount;
+  document.getElementById('airtimeCustom').value = '';
+  updateAirtimeSummary();
+}
+
+function clearAmountBtns() {
+  document.querySelectorAll('#panel-airtime .amount-btn').forEach(b => b.classList.remove('selected'));
+  state.selectedAmount = 0;
+}
+
+function updateAirtimeSummary() {
+  const phone = document.getElementById('airtimePhone').value;
+  const custom = parseInt(document.getElementById('airtimeCustom').value) || 0;
+  const amt = state.selectedAmount || custom;
+  if (state.selectedNetwork2 && amt > 0) {
+    document.getElementById('airtimeSummary').style.display = 'block';
+    document.getElementById('atSumNet').textContent = state.selectedNetwork2;
+    document.getElementById('atSumPhone').textContent = phone || '—';
+    document.getElementById('atSumAmt').textContent = '₦' + amt.toLocaleString();
+  }
+}
+
+document.getElementById('airtimePhone').addEventListener('input', updateAirtimeSummary);
+document.getElementById('airtimeCustom').addEventListener('input', updateAirtimeSummary);
+
+// ── ELECTRICITY ──
+function selectDisco(el, disco) {
+  document.querySelectorAll('.disco-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  state.selectedDisco = disco;
+  updateElecSummary();
+}
+
+function setMeterType(type) {
+  state.meterType = type;
+  if (type === 'Prepaid') {
+    document.getElementById('prepaidBtn').style.cssText = 'flex:1;padding:9px;border:2px solid var(--green);border-radius:var(--radius-sm);background:var(--green-light);cursor:pointer;font-weight:700;font-size:0.82rem;color:var(--green-dark);';
+    document.getElementById('postpaidBtn').style.cssText = 'flex:1;padding:9px;border:2px solid var(--border);border-radius:var(--radius-sm);background:white;cursor:pointer;font-weight:600;font-size:0.82rem;color:var(--muted);';
+  } else {
+    document.getElementById('postpaidBtn').style.cssText = 'flex:1;padding:9px;border:2px solid var(--green);border-radius:var(--radius-sm);background:var(--green-light);cursor:pointer;font-weight:700;font-size:0.82rem;color:var(--green-dark);';
+    document.getElementById('prepaidBtn').style.cssText = 'flex:1;padding:9px;border:2px solid var(--border);border-radius:var(--radius-sm);background:white;cursor:pointer;font-weight:600;font-size:0.82rem;color:var(--muted);';
+  }
+  updateElecSummary();
+}
+
+function updateElecSummary() {
+  const meter = document.getElementById('meterNum').value;
+  const amt = parseFloat(document.getElementById('elecAmount').value);
+  if (state.selectedDisco && meter && amt >= 500) {
+    document.getElementById('elecSummary').style.display = 'block';
+    document.getElementById('elSumDisco').textContent = state.selectedDisco;
+    document.getElementById('elSumMeter').textContent = meter;
+    document.getElementById('elSumType').textContent = state.meterType;
+    document.getElementById('elSumTotal').textContent = '₦' + (amt + 50).toLocaleString();
+  }
+}
+
+document.getElementById('meterNum').addEventListener('input', updateElecSummary);
+document.getElementById('elecAmount').addEventListener('input', updateElecSummary);
+
+// ── CABLE ──
+function selectCable(el, provider) {
+  document.querySelectorAll('#panel-cable .disco-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  state.selectedCable = provider;
+}
+
+function selectCablePlan(el, name, price) {
+  document.querySelectorAll('#cablePlans .plan-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.selectedCablePlan = { name, price };
+}
+
+// ── PAYMENT ──
+function selectPayment(el) {
+  const parent = el.closest('.panel') || document.body;
+  parent.querySelectorAll('.payment-method').forEach(m => m.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+// ── WALLET ──
+function selectFundMethod(el) {
+  document.querySelectorAll('.fund-method').forEach(m => m.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+let selectedFundAmt = 0;
+function selectFundAmt(el, amt) {
+  document.querySelectorAll('#panel-wallet .amount-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedFundAmt = amt;
+  document.getElementById('fundCustom').value = '';
+}
+
+function fundWallet() {
+  const custom = parseFloat(document.getElementById('fundCustom').value) || 0;
+  const amt = selectedFundAmt || custom;
+  if (!amt || amt < 100) { showToast('Enter an amount of at least ₦100', 'error'); return; }
+  state.walletBalance += amt;
+  updateBalance();
+  addTransaction('credit', '💰 Wallet Top-up', amt);
+  showToast('₦' + amt.toLocaleString() + ' added to wallet! ✅', 'success');
+  selectedFundAmt = 0;
+  document.querySelectorAll('#panel-wallet .amount-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('fundCustom').value = '';
+}
+
+function updateBalance() {
+  const bal = '₦' + state.walletBalance.toLocaleString('en-NG', {minimumFractionDigits:2});
+  document.getElementById('navBalance').textContent = bal;
+  document.getElementById('walletDisplay').textContent = bal;
+}
+
+// ── PURCHASE ──
+function processPurchase(type) {
+  if (type === 'data') {
+    const phone = document.getElementById('dataPhone').value;
+    if (!state.selectedNetwork) { showToast('Please select a network', 'error'); return; }
+    if (!phone || phone.length < 10) { showToast('Enter a valid phone number', 'error'); return; }
+    if (!state.selectedPlan) { showToast('Please select a data plan', 'error'); return; }
+    const price = state.selectedPlan.price;
+    if (state.walletBalance < price) { showToast('Insufficient wallet balance. Please fund your wallet.', 'error'); return; }
+    state.walletBalance -= price;
+    updateBalance();
+    addTransaction('debit', '📶 ' + state.selectedNetwork + ' ' + state.selectedPlan.size + ' Data → ' + phone, price);
+    showToast(state.selectedPlan.size + ' data sent to ' + phone + ' ✅', 'success');
+  }
+
+  else if (type === 'airtime') {
+    const phone = document.getElementById('airtimePhone').value;
+    const custom = parseInt(document.getElementById('airtimeCustom').value) || 0;
+    const amt = state.selectedAmount || custom;
+    if (!state.selectedNetwork2) { showToast('Please select a network', 'error'); return; }
+    if (!phone || phone.length < 10) { showToast('Enter a valid phone number', 'error'); return; }
+    if (!amt || amt < 50) { showToast('Minimum airtime is ₦50', 'error'); return; }
+    if (state.walletBalance < amt) { showToast('Insufficient wallet balance', 'error'); return; }
+    state.walletBalance -= amt;
+    updateBalance();
+    addTransaction('debit', '📞 ' + state.selectedNetwork2 + ' Airtime → ' + phone, amt);
+    showToast('₦' + amt.toLocaleString() + ' airtime sent to ' + phone + ' ✅', 'success');
+  }
+
+  else if (type === 'electricity') {
+    const meter = document.getElementById('meterNum').value;
+    const amt = parseFloat(document.getElementById('elecAmount').value);
+    if (!state.selectedDisco) { showToast('Please select your DisCo', 'error'); return; }
+    if (!meter) { showToast('Enter your meter number', 'error'); return; }
+    if (!amt || amt < 500) { showToast('Minimum electricity payment is ₦500', 'error'); return; }
+    const total = amt + 50;
+    if (state.walletBalance < total) { showToast('Insufficient wallet balance', 'error'); return; }
+    state.walletBalance -= total;
+    updateBalance();
+    addTransaction('debit', '💡 ' + state.selectedDisco + ' Electricity — Meter ' + meter, total);
+    showToast('Token sent! Check your meter/phone. ✅', 'success');
+  }
+
+  else if (type === 'cable') {
+    const card = document.getElementById('cableCard').value;
+    if (!state.selectedCable) { showToast('Please select a cable provider', 'error'); return; }
+    if (!card) { showToast('Enter your smart card number', 'error'); return; }
+    if (!state.selectedCablePlan) { showToast('Please select a plan', 'error'); return; }
+    const priceNum = parseInt(state.selectedCablePlan.price.replace(/[₦,]/g,''));
+    if (state.walletBalance < priceNum) { showToast('Insufficient wallet balance', 'error'); return; }
+    state.walletBalance -= priceNum;
+    updateBalance();
+    addTransaction('debit', '📺 ' + state.selectedCable + ' ' + state.selectedCablePlan.name, priceNum);
+    showToast(state.selectedCable + ' subscription renewed! ✅', 'success');
+  }
+}
+
+// ── TRANSACTIONS ──
+function addTransaction(type, label, amount) {
+  const now = new Date();
+  state.transactions.unshift({ type, label, amount, date: now.toLocaleDateString('en-NG', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) });
+  renderTransactions();
+}
+
+function renderTransactions() {
+  const list = document.getElementById('txnList');
+  if (!state.transactions.length) {
+    list.innerHTML = '<div style="text-align:center;padding:2rem;color:var(--muted);font-size:0.9rem;">No transactions yet.</div>';
+    return;
+  }
+  const icons = { credit: '💰', debit: '📤' };
+  const bg = { credit: '#e6f7ef', debit: '#fff5f5' };
+  list.innerHTML = state.transactions.map(t => `
+    <div class="txn-item">
+      <div class="txn-icon" style="background:${bg[t.type]};">${icons[t.type]}</div>
+      <div class="txn-info">
+        <div class="txn-title">${t.label}</div>
+        <div class="txn-date">${t.date}</div>
+      </div>
+      <div class="txn-amount ${t.type === 'credit' ? 'credit' : ''}">
+        ${t.type === 'credit' ? '+' : '-'}₦${t.amount.toLocaleString()}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── TOAST ──
+function showToast(msg, type='') {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = 'toast ' + type;
+  void toast.offsetWidth;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3200);
+}
+</script>
+</body>
+</html>
